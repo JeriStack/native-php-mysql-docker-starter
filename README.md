@@ -13,7 +13,7 @@
 [![Nginx 1.28](https://img.shields.io/badge/Nginx-1.28-009639?logo=nginx&logoColor=white)](docker/nginx/default.conf)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 
-[Quick Start](#quick-start) · [Architecture](#architecture) · [Services](#services--default-ports) · [Project Structure](#project-structure) · [Troubleshooting](#troubleshooting) · [Security](#security)
+[Quick Start](#quick-start) · [Use This Template](#using-this-template-for-a-new-project) · [Architecture](#architecture) · [Services](#services--default-ports) · [Project Structure](#project-structure) · [Troubleshooting](#troubleshooting) · [Security](#security)
 
 </div>
 
@@ -111,6 +111,36 @@ docker compose ps
 ```
 
 Open **http://localhost:8080** — you should see `MySQL connection: Connected`.
+
+---
+
+## Using This Template for a New Project
+
+1. **Create your repository from this template**
+   Click **Use this template → Create a new repository** on GitHub, then clone your new repository locally.
+2. **Isolate the stack name & ports**
+   - Change `name: native-php-mysql-stack` on line 1 of `docker-compose.yml` to your project's slug (e.g., `name: inventory-app`). This gives your project its own containers, bridge network, and `mysql_data` volume so it never collides with other projects.
+   - Copy `.env.example` to `.env` and set your project's `MYSQL_DATABASE`, `MYSQL_USER`, passwords, `TZ`, and unique host ports (`APP_PORT`, `PMA_PORT`, `PROMETHEUS_PORT`, `GRAFANA_PORT`) if running multiple stacks side by side.
+3. **Structure your PHP application**
+   Keep publicly served files inside `php/public/` and private code outside it:
+   ```text
+   php/
+   ├── config/
+   │   └── database.php    # Private PDO helper (NOT web-accessible)
+   ├── src/                # Private business logic, models, helpers
+   └── public/
+       ├── index.php       # Web entry point (http://localhost:8080)
+       ├── assets/         # Public CSS, JS, images
+       └── api/            # Public JSON endpoints
+   ```
+   Include private files from `php/public/*.php` using `require_once __DIR__ . '/../config/database.php';`.
+4. **Seed your database schema**
+   Create or import tables via phpMyAdmin (`http://localhost:8081`), or add a SQL file such as `docker/mysql/init/02-schema.sql` so fresh clones initialize your schema automatically on first startup.
+5. **Add PHP extensions as needed**
+   Append extensions to `docker-php-ext-install` in `Dockerfile` (for example `intl` or `exif`), then rebuild PHP:
+   ```bash
+   docker compose up -d --build php
+   ```
 
 ---
 
