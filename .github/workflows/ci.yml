@@ -1,0 +1,59 @@
+name: Validate Stack
+
+on:
+  push:
+    branches: [main, develop, development]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify shell script permissions, line endings, and syntax
+        run: |
+          test -x docker/mysql/init/01-create-exporter.sh
+          ! grep -q $'\r' docker/mysql/init/01-create-exporter.sh
+          shellcheck docker/mysql/init/01-create-exporter.sh
+
+      - name: Validate Grafana dashboard JSON
+        run: jq empty docker/grafana/dashboards/stack-overview.json
+
+      - name: Create local .env from example
+        run: cp .env.example .env
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build PHP image and lint PHP entry point
+        run: |
+          docker compose build php
+          docker compose run --rm --no-deps php php -l /var/www/html/public/index.php
+
+      - name: Start stack and wait for healthy services
+        run: docker compose up -d --wait
+
+      - name: Smoke test app, internal stub_status isolation, Prometheus, and Grafana
+        run: |
+          curl -fsS http://127.0.0.1:8080/ | grep -q "Connected"
+          ! curl -sS http://127.0.0.1:8080/stub_status | grep -q "Active connections:"
+          curl -fsS http://127.0.0.1:3001/api/health | grep -q '"database": "ok"'
+          for i in $(seq 1 12); do
+            up_count=$(curl -fsS "http://127.0.0.1:9090/api/v1/query?query=up" | jq '[.data.result[] | select(.value[1] == "1")] | length')
+            if [ "${up_count}" -eq 4 ]; then
+              echo "All 4 Prometheus targets are UP"
+              exit 0
+            fi
+            sleep 5
+          done
+          curl -fsS "http://127.0.0.1:9090/api/v1/targets" | jq '.data.activeTargets[] | {job: .labels.job, health: .health, lastError: .lastError}'
+          exit 1
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v

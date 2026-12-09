@@ -124,6 +124,73 @@
       ],
       "title": "Nginx active connections",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 4,
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "phpfpm_active_processes",
+          "legendFormat": "Active processes",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "editorMode": "code",
+          "expr": "phpfpm_idle_processes",
+          "legendFormat": "Idle processes",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "PHP-FPM processes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 5,
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "rate(phpfpm_accepted_connections[1m])",
+          "legendFormat": "Accepted connections / s",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "PHP-FPM request rate",
+      "type": "timeseries"
     }
   ],
   "refresh": "15s",
@@ -143,5 +210,5 @@
   "timezone": "browser",
   "title": "Native PHP Stack Overview",
   "uid": "native-php-stack",
-  "version": 1
+  "version": 2
 }
